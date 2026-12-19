@@ -14,11 +14,10 @@ techniques:
 - max-plus
 - dynamic-programming
 kind: Claim
-formula: n^{p+o(1)}\ \text{time}
-summary: A square max-plus product exponent transfers to signed convex enclosure and largest convex subset,
-  including hull recovery. The cited products give exponents 2.99450 for bounded integer weights
-  and 2.998 in expectation for real weights.
-statement: Time $n^{p+o(1)}$ for signed enclosure and largest convex subset if square max-plus products take that time.
+formula: O(n^p)\ \text{time}
+summary: Balancing slope classes by edge count transfers a square max-plus product bound to signed convex
+  enclosure and largest convex subset without an extra logarithmic factor. The bound covers hull recovery.
+statement: If square max-plus products take $O(n^p)$ time for fixed $2<p<3$, so do signed enclosure and largest convex subset.
 proof:
   edges:
   - chains:split
@@ -36,17 +35,16 @@ proof:
         sites correctly.
   - - target: split
       label: Slope split
-      explanation: A monotone chain crosses a split in slope order at most once. Group legal joins into blocks.
+      explanation: Split at the median edge in slope order, keeping equal slopes together. Each chain crosses a split at most once.
   - - target: count
       label: Count pairs
-      explanation: Bound the total contribution of input and output pairs across blocks.
+      explanation: Large blocks use only large rank subtrees. Count input and output pairs separately at each scale.
     - target: statement
       label: Product assumption
-      explanation: For side length h, assume square max-plus products take h^(p+o(1)) time. This is a hypothesis,
-        not a result of the split.
+      explanation: Assume a square max-plus product of side h takes O(h^p) time for fixed 2 < p < 3.
   - - target: products
       label: Transfer the exponent
-      explanation: Pay for blocks using square products. The proposed bound for enclosure is n^(p+o(1)) time.
+      explanation: Sum the product costs by shortest side. Geometric decay absorbs the logarithms for p > 2.
 ---
 
 Given *n* planar points with signed weights, find a convex polygon maximizing the weight inside or on its boundary. There is no limit on the number of sides. A negative point on an edge counts, even when it is not a vertex.
@@ -57,11 +55,15 @@ $$
 (A\star B)[s,t]=\max_a\{A[s,a]+B[a,t]\}.
 $$
 
-The difficulty is that only some joins are legal. We will group them into blocks in which every join works, then pay for each block by counting its input and output pairs.
+Only some joins are legal. Group them into blocks in which every join works. The largest blocks are the most expensive, but they occur near the top of the slope tree and use few labels. Counting pairs separately at each scale removes a logarithmic loss.
 
-> **Conditional bound.** Fix $2<p<3$. Suppose square max-plus products of side *h* take $h^{p+o(1)}$ time. Then signed convex enclosure, including recovery of an optimal hull, takes $n^{p+o(1)}$ time. The same holds for finding a largest subset in strictly convex position. {#statement}
+> **Conditional bound.** Fix $2<p<3$. Suppose square max-plus products of side *h* take $O(h^p)$ time. Then signed convex enclosure, including recovery of an optimal hull, takes $O(n^p)$ time. The same holds for finding a largest subset in strictly convex position. {#statement}
 
-Using [Majdoddin, Corollary D](cite:integer-product) gives deterministic time $n^{2.99450+o(1)}$ for polynomially bounded integer weights, including the unit scores used for largest convex subset. For real weights, [Alman and Vassilevska Williams, Theorem 35](cite:triangles) gives Las Vegas expected time $n^{2.998+o(1)}$ with the geometric predicates below. In each case, negate both inputs and the output to exchange min-plus and max-plus.
+**Consequences for real weights.** Negating both inputs and the output turns a min-plus product into a max-plus product. The following times come from the cited product algorithms. The contribution here is the geometric reduction.
+
+- [Essayag and Zabokritskiy, Theorem 1.1](cite:deterministic-apsp) give a deterministic $O(n^{2.9929729})$ bound.
+- [Bringmann and Gorbachev, proof of Lemma D.1](cite:threshold-product) give Las Vegas expected time $n^{963/322+o(1)}$. Set each threshold to the sum of the corresponding row and column minima so that every candidate qualifies. Their exponent is $3-(3/46)/7$.
+- **Conditional on [Liu’s preprint, Theorem 1.1](cite:sparse-listing)**, the bounds become $O(n^{2.8543})$ Las Vegas expected and $O(n^{2.8549})$ deterministic. For polynomially bounded integers, the same theorem gives deterministic $O(n^{2.8543})$. I have not independently verified the full product proof.
 
 **Model.** For polynomially bounded integer weights, assume the product bound for entries of magnitude at most $h^c$ for every fixed positive *c*, with logarithmic words. For finite real weights, assume the bound on finite reals and exact unit-cost score addition, subtraction and comparison. Both models require unit-cost exact coordinate order, orientation and slope comparisons. Polynomially bounded integer coordinates need only a constant number of logarithmic words per predicate. Deterministic time transfers directly; a Las Vegas product gives an always-correct algorithm with the stated expected time. Only product values are needed.
 
@@ -92,7 +94,9 @@ At every input abscissa after *s* through *t*, exactly one edge per chain owns t
 
 ## 2. Split the slope order {#split}
 
-Run the following computation separately for each chain direction. Sort all rightward edges into equal-slope classes and build a balanced binary tree on the classes in chain order. At a node spanning interval *C*, write $E_C$ for its edges and $D_C[s,t]$ for the best nonempty chain score using only these classes. A leaf allows just direct edges, since turns are strict.
+Run the computation separately for each chain direction. Sort all rightward edges into equal-slope classes in chain order. At a node spanning interval *C*, write $E_C$ for its edges and $D_C[s,t]$ for the best nonempty chain score using only these classes. A leaf holds one class and allows just direct edges, since turns are strict.
+
+**Balance by edges.** Choose the class containing the median edge. Recursively process the classes strictly before and strictly after it. Merge the first interval with the median leaf, then merge the result with the last interval, skipping empty intervals. Neither recursive interval contains more than half the edges. Thus every internal descendant two levels down has at most half the original edge count, even if a single slope class contains most of the edges.
 
 **Which entries exist?** Precisely the pairs in $E_C$. The direct edge suffices in one direction. For the other, let a chain have edge slopes $m_i$ and positive horizontal increments $\Delta_i$. Its chord has slope
 
@@ -148,21 +152,39 @@ $$
 
 This proves the sum bound. It pays for copying lists, extracting submatrices and looking up outputs in balanced dictionaries, even when many blocks reuse a list.
 
+**Count large blocks more tightly.** Fix a power of two *b*. Consider only blocks with shortest side $h=\min(x,y,z)$ in $[b,2b)$. Write $L_b=\log_2(2n/b)$. Each label used by such a block has at least *b* sources and *b* targets. In each rank tree the corresponding ancestor must therefore have at least *b* leaves in each child. Only $O(L_b)$ ancestors on a rank path are that large.
+
+In the three counts above each endpoint now has only $O(L_b^2)$ possible labels. The sum at this split is $O(mL_b^4)$. A split contributing even one such block has $m\ge b^2$, since the block already contains at least that many input edges. By edge balance, only the first $O(L_b)$ depths can contribute. At each depth the edge sets are disjoint. Hence, across both slope trees,
+
+$$
+\sum_{b\le h<2b}(xy+yz+xz)=O(n^2 L_b^5).
+$$
+
 ## 5. Pay for square products {#products}
 
 For a block $X\times Y\times Z$ we need the entries of $D_I[X,Y]\star D_J[Y,Z]$, maximized into the parent. Let $h=\min(x,y,z)$. Fix a rational $0<\epsilon<p-2$.
 
-**Short side at most $n^\epsilon$.** Enumerate the triples. Since $xyz/h=\max(xy,yz,xz)$, the time is at most $O((xy+yz+xz)n^{p-2})$ before dictionary overhead.
+**Short side at most $n^\epsilon$.** Enumerate the triples. Since $xyz/h=\max(xy,yz,xz)$, the unrefined pair bound gives total time $\widetilde O(n^{2+\epsilon})$, which is $O(n^p)$.
 
-**Longer short side.** Split each axis into groups of at most *h* elements. Pad each triple of groups to a square product of side *h* and maximize over middle groups. The shortest axis uses one group, and each of the other two uses at most twice its length divided by *h*. There are at most $4xyz/h^3$ products. Initialization and output scans take $O(h^2)$ per product, apart from logarithmic lookup overhead. The total cost is bounded by
+**Longer short side.** Look up the two input arrays and the output slots once per block. Split each axis into groups of at most *h* elements. Pad each triple of groups to a square product of side *h* and maximize over middle groups. The shortest axis uses one group, and each of the other two uses at most twice its length divided by *h*. There are at most $4xyz/h^3$ products. Initialization and output scans take $O(h^2)$ per product. For $b\le h<2b$ the product cost per block is
 
 $$
-\begin{aligned}O(xyz/h^3)\,h^{p+o(1)}&=O(xyz/h)\,h^{p-2+o(1)}\\&\le (xy+yz+xz)\,n^{p-2+o(1)}.\end{aligned}
+O\left(\frac{xyz}{h^3}h^p\right)
+=O\left(\frac{xyz}{h}h^{p-2}\right)
+=O\left((xy+yz+xz)b^{p-2}\right).
 $$
 
 **Finite padding.** Put $M=1+n+\sum_q|w(q)|$. A chain's half-open horizontal ranges are disjoint, so every legal chain score has magnitude below *M*, also for unit edge scores. Use *−5M* for padding. Any sum involving it falls below *−M* and can be discarded. For integer inputs *M* is polynomial in *n*. The cutoff matters: whenever we call a product, $n<h^{1/\epsilon}$, so even padded entries are polynomial in the actual product dimension.
 
-**Total.** At any depth the slope intervals are disjoint, so the sum of *m* is at most $\binom n2$. The three pair counts therefore cost only $\widetilde O(n^2)$ per depth before the factor $n^{p-2+o(1)}$. Both orders, all logarithmically many depths, preprocessing and the root scan fit in $n^{p+o(1)}$ time. Expected costs add by linearity.
+**Total.** Summing the scale bound over powers of two gives
+
+$$
+O\left(n^2\sum_{b=1,2,4,\ldots\le n} b^{p-2}L_b^5\right)
+=O\left(n^p\sum_{j\ge0}2^{-j(p-2)}(j+2)^5\right)
+=O(n^p).
+$$
+
+Here $j=\lfloor\log_2 n\rfloor-\log_2 b$. The series converges because $p>2$. Preprocessing, dictionaries, padding, output scans and the final scan of endpoint pairs take $\widetilde O(n^2)$ in total. Expected costs add by linearity. If the product bound is only $h^{p+o(1)}$, the same argument with any fixed exponent slightly above *p* gives $n^{p+o(1)}$.
 
 **Recover the hull.** Keep completed sparse tables, totaling $O(n^2\log n)$ entries besides product workspace. From the winning pair in each root, first test whether a copied child value attains the optimum. Otherwise scan all middle points for a sum equal to the stored value. Recurse on the nonempty parts until reaching direct edges. At each depth the visited parts contain disjoint nonempty portions of the recovered chain, so at most *n − 1* scans per chain suffice. This adds $\widetilde O(n^2)$ time and requires no maximizing indices from the product routine.
 
@@ -172,11 +194,13 @@ The reduction transfers an assumed exponent; it gives no lower bound for a singl
 
 The two-chain decomposition comes from the cubic [planar enclosure algorithm](cite:enclosure). [Jabal Ameli and Zarrabi-Zadeh](cite:maximum-triangle) previously used min-plus to maximize the point count inside a triangle. Here the number of hull vertices is unrestricted. A targeted literature check on December 19, 2026 found no matching transfer for either objective; priority remains open.
 
-AI assisted in developing and checking the argument and drafting this note. Internal tests on 410 inputs checked 39,372 joins, 445,502 crossing triples and 796 hull objectives, including tests of uneven tilings. They used ordinary loops for products, so they check the decomposition rather than the running time of a fast product routine. Independent review is pending.
+AI assisted in developing and checking the argument and drafting this note. The public checker tested weighted splits on 410 inputs: 39,372 joins, 75,796 blocks, 445,502 crossing triples and 796 hull objectives. It checks median balance and rank-subtree sizes and uses ordinary loops for products. It does not verify asymptotic running times. Liu’s numerical verifier also passed for 15 families and 42 profiles; this checks numerical inequalities, not the full proof. Independent human review is pending.
 
 ## References
 
 - [Planar enclosure, Theorem 3.3 and Open Problem 1](cite:enclosure) — the two-chain approach and cubic baseline.
-- [@integer-product] — the deterministic product hypothesis with $p=2.99450$ for polynomially bounded integers.
-- [Real min-plus product, Theorem 35](cite:triangles) — the Las Vegas hypothesis with $p=2.998$ in expectation.
+- [@deterministic-apsp] — Theorem 1.1, version 3.
+- [@threshold-product] — Appendix D, version 1.
+- [@sparse-listing] — Theorem 1.1 and Appendix F, Hexagon version 1.
+- Earlier product bounds: [Majdoddin, Corollary D](cite:integer-product) for polynomial integers and [Alman and Vassilevska Williams, Theorem 35](cite:triangles) for reals.
 - [@maximum-triangle] — min-plus reduction for three vertices.

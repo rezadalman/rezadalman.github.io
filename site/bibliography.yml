@@ -46,3 +46,16 @@ maximum-triangle:
   title: On the maximum triangle problem
   authors: Jabal Ameli and Zarrabi-Zadeh
   url: https://doi.org/10.24200/sci.2024.64287.8852
+deterministic-apsp:
+  title: Faster Deterministic All-Pairs Shortest Paths with Real Edge Weights
+  authors: Essayag and Zabokritskiy
+  url: https://arxiv.org/abs/2611.17215v3
+threshold-product:
+  title: Rectangular k-Wise Matrix Multiplication, Triangle Listing, and Unified Fine-Grained
+    Refutations
+  authors: Bringmann and Gorbachev
+  url: https://arxiv.org/abs/2612.27091v1
+sparse-listing:
+  title: Min-plus products via sparse modular listing
+  authors: Yilin Liu
+  url: https://hexagonmath.org/2612.01673v1

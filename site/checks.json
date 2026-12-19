@@ -6,10 +6,10 @@
     "scope": "Integer gadget optima and guard counts on finite inputs."
   },
   "algorithm": {
-    "edition": "1c008fbde167c4c63bca85351933c723fe48f74791446ca3b849b6d372afcdab",
-    "run": "14865b60adc0f71d648a989dd3736343a204039809e778dc34795eae2010c617",
+    "edition": "f246779d929ec10723a04ce488e7198ff0569a0d4575c502fcae1bcad003711c",
+    "run": "02dc5a620f59986153bac5b6171ccefed7ea3013f6808746dfee5e3a9cd74b13",
     "sample": "410 join inputs",
-    "scope": "Finite chain joins and witness scores, not the product exponent."
+    "scope": "Weighted slope splits, block sizes and chain scores on finite inputs, not product running times."
   },
   "approximation": {
     "edition": "eeb937970c6585a8aa2bd2f8cf456e149f0abe3d628d70e2a46e647da9cf0ae2",

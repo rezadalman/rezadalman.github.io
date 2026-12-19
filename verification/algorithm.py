@@ -155,6 +155,9 @@ def join(p, slopes, left, right, cutoff, stats, lengths, mass):
         right_faces.update(product(mid, dst))
         output_faces.update(product(src, dst))
         h = min(x, y, z)
+        for label in (i, j):
+            assert all(2**(level-1) >= h for level, _ in label)
+        stats['blocks'] += 1
         side = h if h > cutoff else 1
         stats['nontrivial'] += side > 1
         stats['multi middle'] += y > side > 1
@@ -224,10 +227,20 @@ def audit(points, weights, stats, cutoff=0, exhaustive=True):
         if len(keys) == 1:
             return {(s, t): 1 if unit else -gt[s][t] if upper else ge[s][t]
                     for s, t in groups[keys[0]]}
-        split = len(keys)//2
-        left = chains(keys[:split], upper, unit)
-        right = chains(keys[split:], upper, unit)
-        return join(p, slopes, left, right, cutoff, stats, exact[upper], sum(map(abs, weights)))
+        total = sum(len(groups[k]) for k in keys)
+        before = mid = 0
+        while 2*(before+len(groups[keys[mid]])) < total:
+            before += len(groups[keys[mid]])
+            mid += 1
+        assert 2*max(before, total-before-len(groups[keys[mid]])) <= total
+        table = None
+        for part in (keys[:mid], keys[mid:mid+1], keys[mid+1:]):
+            if not part:
+                continue
+            child = chains(part, upper, unit)
+            table = child if table is None else join(
+                p, slopes, table, child, cutoff, stats, exact[upper], sum(map(abs, weights)))
+        return table
 
     for unit in (False, True):
         exact = [{e: {1: -gt[e[0]][e[1]] if upper else ge[e[0]][e[1]]} for e in slopes}
